@@ -1,0 +1,12 @@
+{
+  "name": "predicate-logic-dojo",
+  "version": "1.0.0",
+  "description": "述語論理道場 — 自然言語と述語論理式の穴埋め問題を毎回生成し、形式的に判定する練習アプリ",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "serve": "node scripts/serve.js"
+  },
+  "license": "MIT"
+}

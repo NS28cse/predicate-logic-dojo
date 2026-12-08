@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>述語論理道場</title>
+  <meta name="description" content="自然言語と述語論理式の穴埋め問題を毎回生成し、決定手続きで正誤を確定する練習アプリ">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site">
+    <div class="brand">
+      <span class="seal" aria-hidden="true">論</span>
+      <div>
+        <h1>述語論理道場</h1>
+        <p class="tagline">文と式を、毎回ちがう組み合わせで。正誤は証明か反例で確定。</p>
+      </div>
+    </div>
+    <dl class="stats" aria-label="成績">
+      <div><dt>解答</dt><dd id="st-answered">0</dd></div>
+      <div><dt>正解</dt><dd id="st-correct">0</dd></div>
+      <div><dt>連続</dt><dd id="st-streak">0</dd></div>
+      <div><dt>最高</dt><dd id="st-best">0</dd></div>
+    </dl>
+  </header>
+
+  <nav class="controls" aria-label="出題設定">
+    <div class="seg" role="radiogroup" aria-label="形式" id="mode-seg">
+      <button role="radio" data-mode="nl2f">文 → 式</button>
+      <button role="radio" data-mode="f2nl">式 → 文</button>
+      <button role="radio" data-mode="write">式を書く</button>
+      <button role="radio" data-mode="mix">おまかせ</button>
+    </div>
+    <div class="seg" role="radiogroup" aria-label="難易度" id="level-seg">
+      <button role="radio" data-level="1">初級</button>
+      <button role="radio" data-level="2">中級</button>
+      <button role="radio" data-level="3">上級</button>
+    </div>
+  </nav>
+
+  <main>
+    <section class="card" id="problem" aria-live="polite">
+      <div class="meta">
+        <span id="p-meta"></span>
+        <button class="link" id="btn-copy" title="この問題へのリンクをコピー">問題 ID: <code id="p-id"></code></button>
+      </div>
+      <p class="instruction" id="p-instruction"></p>
+      <div class="given" id="p-given"></div>
+      <div class="work" id="p-work"></div>
+      <div class="palette" id="p-palette" aria-label="選択肢"></div>
+      <div class="writer" id="p-writer" hidden>
+        <div class="keys" id="p-keys"></div>
+        <input id="p-input" type="text" autocomplete="off" spellcheck="false" placeholder="例: ∀x(Student(x) → Diligent(x))">
+        <p class="preview" id="p-preview">&nbsp;</p>
+      </div>
+      <div class="actions">
+        <button class="primary" id="btn-check">判定する <kbd>Enter</kbd></button>
+        <button id="btn-reveal">答えを見る</button>
+        <button id="btn-next">次の問題 <kbd>N</kbd></button>
+      </div>
+    </section>
+
+    <section class="card result" id="result" hidden aria-live="polite"></section>
+
+    <details class="card legend" id="legend" open>
+      <summary>凡例（記号の意味）</summary>
+      <div id="legend-body"></div>
+    </details>
+
+    <details class="card about">
+      <summary>この道場の仕組み</summary>
+      <div class="prose">
+        <h3>問題は毎回組み立てる</h3>
+        <p>問題表は持っていません。単語（名詞・性質・関係・固有名詞）というパーツと、
+          「すべての N は〜」「〜のは N だけである」「〜わけではない」「目的語を前に出す語順」などの構文規則を、
+          乱数で組み合わせて文の設計図を作ります。日本語の文と述語論理式は同じ設計図から
+          意味規則（一般化量化子）で同時に作られるので、どの選択肢を選んでも、その文・式の意味は一意に決まります。</p>
+        <h3>正誤は決定手続きで確定する</h3>
+        <p>あなたの解答 ψ と正解 φ が論理的に同値か（φ ↔ ψ が恒真か）を、次の 2 つを交互に進めて判定します。</p>
+        <ul>
+          <li><b>反例探索</b>：要素 1, 2, 3, … 個の有限の世界で ¬(φ ↔ ψ) を満たすものを SAT ソルバで探す。見つかれば同値ではなく、その世界を反例として示します（評価器で再検査）。</li>
+          <li><b>反駁証明</b>：¬(φ ↔ ψ) を節形式にし、導出原理で空節を導く。導ければ同値です（各ステップを証明検査器で再計算して確認）。</li>
+        </ul>
+        <p>出題される式は量化の深さが 2 以下（2 変数論理 FO²）なので、同値でなければ必ず有限の反例があり（有限モデル性）、
+          同値なら必ず反駁が見つかります（導出原理の完全性）。したがって判定は必ず停止し、結論には証拠が付きます。</p>
+        <p>出題前にも同じ判定器で、目標の式が恒真でも矛盾でもないこと、そしてどの空欄も「正しく埋めないと正解にならない」ことを確かめています。</p>
+        <h3>日本語の約束</h3>
+        <ul>
+          <li>「〜ない」は一番内側の否定です。「すべての学生が眠くない」は ∀x(Student(x) → ¬Sleepy(x))（全部否定）。</li>
+          <li>部分否定は「すべての学生が眠いわけではない」＝ ¬∀x(…) です。</li>
+          <li>量化子の作用域は語順どおりです。「ある先生を、すべての学生が尊敬している」は ∃y(…∀x…)。</li>
+          <li>「どの N も」は「すべての N」と同じ意味です。「N だけが〜」は ∀x(〜(x) → N(x))。</li>
+        </ul>
+        <h3>式の書き方</h3>
+        <p>∀ ∃ ¬ ∧ ∨ → ↔ のほか、<code>forall x.</code> <code>exists x.</code> <code>~</code> <code>&amp;</code> <code>|</code> <code>-&gt;</code> <code>&lt;-&gt;</code> も使えます。
+          変数は u〜z、定数は小文字（taro など）、述語は大文字で始めます。量化子は直後の 1 まとまり（括弧・原子式など）に掛かります。</p>
+      </div>
+    </details>
+  </main>
+
+  <footer class="site">
+    <p>キー操作: <kbd>1</kbd>〜<kbd>9</kbd> 選択肢 ／ <kbd>←</kbd><kbd>→</kbd> 空欄の移動 ／ <kbd>Enter</kbd> 判定 ／ <kbd>N</kbd> 次の問題</p>
+  </footer>
+
+  <script type="module" src="src/ui/app.js"></script>
+</body>
+</html>
