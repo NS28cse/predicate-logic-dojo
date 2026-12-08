@@ -56,7 +56,10 @@ export function decideEquivalence(phi, psi, opts = {}) {
 
   const minD = Math.max(1, sig.consts.size);
   const bound = smallModelBound(phi, psi, sig);
+  // FO² の範囲では必ず決着するので上限は事実上なし。範囲外（手書きで量化の深さ 3 以上）
+  // では停止が保証されないので、安全弁として時間を区切り、決着しなければ「判定保留」を返す。
   const maxRounds = opts.maxRounds ?? 1e9;
+  const deadline = Date.now() + (opts.timeLimitMs ?? (inFragment ? Infinity : 3000));
   let budget = 60;
   for (let round = 0; round < maxRounds; round++) {
     // (A) 大きさ d の反例
@@ -75,7 +78,11 @@ export function decideEquivalence(phi, psi, opts = {}) {
       return done({ equivalent: true, method: 'bound', bound });
     }
     // (B) 導出
-    const r = prover.run(budget);
+    let r = null;
+    for (let left = budget; left > 0 && !r; left -= 200) {
+      r = prover.run(Math.min(200, left));
+      if (Date.now() > deadline) break;
+    }
     stats.resolutionSteps = prover.steps;
     if (r === 'unsat') {
       const proof = prover.proof();
@@ -97,6 +104,7 @@ export function decideEquivalence(phi, psi, opts = {}) {
         if (d2 > minD + 12) return done({ equivalent: false, method: 'saturation' });
       }
     }
+    if (Date.now() > deadline) break;
     budget = Math.ceil(budget * 1.8);
   }
   return done({ equivalent: null, method: 'undecided' });
